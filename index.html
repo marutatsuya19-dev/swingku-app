@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swingku</title>
+<meta name="theme-color" content="#257de0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --border: rgba(11,11,11,0.10); --series-1: #257de0; --accent: #257de0;
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+  --tint-warn: #fff6e0; --tint-good: #e9f7ec; --tint-bad: #fdecec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --border: rgba(255,255,255,0.10); --series-1: #338ced; --accent: #338ced;
+    --tint-warn: #2f2610; --tint-good: #10291a; --tint-bad: #321616;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text-primary); }
+header { padding: 20px 20px 0; max-width: 960px; margin: 0 auto; }
+h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+.sub { color: var(--text-secondary); font-size: 14px; }
+nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--border); }
+nav .in { max-width: 960px; margin: 0 auto; display: flex; gap: 4px; padding: 8px 12px; overflow-x: auto; }
+nav button { flex: 1 0 auto; border: 0; background: transparent; color: var(--text-secondary);
+  font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 10px; cursor: pointer; min-height: 44px; }
+nav button[aria-selected="true"] { background: var(--surface-1); color: var(--text-primary);
+  font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
+main { max-width: 960px; margin: 0 auto; padding: 16px 16px 48px; }
+section[hidden] { display: none; }
+.card { background: var(--surface-1); border-radius: 14px; box-shadow: 0 0 0 1px var(--border);
+  padding: 16px 18px; margin-bottom: 14px; }
+.card h2 { margin: 0 0 8px; font-size: 18px; }
+.card h3 { margin: 0 0 4px; font-size: 20px; }
+.muted { color: var(--text-secondary); }
+.small { font-size: 13px; }
+.alert { border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 0 0 1px var(--border); }
+.alert.warn { background: var(--tint-warn); }
+.alert.ok { background: var(--tint-good); }
+.alert.bad { background: var(--tint-bad); }
+.alert > b { display: block; margin-bottom: 4px; }
+.gap { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0;
+  border-top: 1px solid var(--border); }
+.gap:first-of-type { border-top: 0; }
+a.btn, button.btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
+  border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-size: 14px; font-weight: 600;
+  min-height: 44px; white-space: nowrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kv { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.kv .k { font-size: 12px; color: var(--text-secondary); }
+.kv .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+  background: var(--bg); box-shadow: 0 0 0 1px var(--border); }
+.pill-good::before { content: "▲ "; color: var(--good); }
+.pill-bad::before { content: "▼ "; color: var(--critical); }
+ol.steps { padding-left: 22px; margin: 0; }
+ol.steps li { margin-bottom: 10px; }
+ul.reason { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 500; font-size: 12px; border-top: 0; }
+td.n, th.n { text-align: right; }
+.scroll { overflow-x: auto; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 240px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); box-shadow: 0 0 0 1px var(--border), 0 4px 14px rgba(0,0,0,.12);
+  border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; display: none; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; margin-top: 8px; min-height: 32px; }
+.empty { text-align: center; padding: 20px; color: var(--text-secondary); }
+.disclaimer { font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 24px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ghost { background: transparent; border: 0; color: var(--text-secondary); font: inherit; font-size: 14px;
+  padding: 10px 12px; border-radius: 10px; min-height: 44px; cursor: pointer; }
+.ghost:hover { background: var(--surface-1); }
+#lock { max-width: 520px; margin: 40px auto; padding: 0 16px; }
+label.f { display: block; font-size: 13px; color: var(--text-secondary); margin: 10px 0 4px; }
+input.f, select.f { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; min-height: 44px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text-primary); }
+input.f:focus, select.f:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+.check { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 44px; }
+.check input { width: 22px; height: 22px; }
+.err { color: var(--critical); font-size: 14px; margin-top: 8px; }
+.okmsg { font-size: 14px; margin-top: 8px; }
+.btn.sec { background: var(--bg); color: var(--text-primary); box-shadow: 0 0 0 1px var(--border); }
+.btn:disabled { opacity: .5; }
+td .ghost { min-height: 32px; padding: 4px 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Swingku</h1><div class="sub" id="meta">Memuat data…</div></div>
+  <button class="ghost" id="keluar" hidden>Keluar</button>
+</header>
+<div id="lock" hidden>
+  <div class="card">
+    <h2>🔒 Swingku terkunci</h2>
+    <p class="small muted">Data Swingku tersimpan di repo GitHub private. Masukkan <b>token</b> (kartu akses) milikmu untuk membukanya.
+      Token hanya disimpan di browser perangkat ini.</p>
+    <label class="f" for="tok">Token GitHub</label>
+    <input class="f" id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
+    <div class="err" id="lockerr"></div>
+    <div style="margin-top:12px"><button class="btn" id="buka">Buka Swingku</button></div>
+    <details><summary>Cara membuat token</summary><ol class="steps small" style="margin-top:8px">
+      <li>Buka github.com → foto profil → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.</li>
+      <li>Expiration: 1 tahun. Repository access: <b>Only select repositories</b> → pilih <b>SWINGKU</b>.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+      <li>Generate token, salin, lalu tempel di atas. Jangan kirim token ke siapa pun.</li>
+    </ol></details>
+  </div>
+</div>
+<nav id="nav" hidden><div class="in" role="tablist">
+  <button role="tab" data-tab="panduan">📖 Panduan</button>
+  <button role="tab" data-tab="rencana" aria-selected="true">🎯 Rencana</button>
+  <button role="tab" data-tab="portofolio">💰 Portofolio</button>
+  <button role="tab" data-tab="jurnal">📒 Jurnal</button>
+  <button role="tab" data-tab="statistik">📊 Statistik</button>
+</div></nav>
+<main id="app" hidden>
+  <div id="notif"></div>
+
+  <section id="tab-panduan" hidden>
+    <div class="card">
+      <h2>Alur harian Swingku</h2>
+      <ol class="steps">
+        <li><b>Sore, setelah ±16.45 WIB:</b> buka halaman ini. Data hari ini sudah diperbarui otomatis.</li>
+        <li><b>Cek notifikasi kuning</b> di atas. Jika ada <i>data bolong</i>, buka idx.co.id → Data Pasar → Ringkasan Perdagangan → Ringkasan Saham, cari saham &amp; tanggalnya, lalu tekan tombol <b>Input data</b> dan isi angkanya.</li>
+        <li><b>Buka tab 🎯 Rencana.</b> Setiap kartu berisi harga beli, jumlah lot, Take Profit (TP), dan Stop Loss (SL) yang sudah dihitung.</li>
+        <li><b>Pasang order di Stockbit</b> (cara di bawah). Besok Stockbit yang mengeksekusi saat kamu sekolah.</li>
+        <li><b>Kalau order benar-benar terisi</b>, tekan <b>"Sudah beli? Catat di Portofolio"</b> di kartu rencana. Harga, lot, TP, SL terisi otomatis — sesuaikan dengan harga asli di Stockbit, lalu Simpan. Saat menjual, catat <b>Jual</b> di tab 💰 Portofolio.</li>
+        <li><b>Sore berikutnya:</b> cek tab 📒 Jurnal untuk melihat order terisi / kena TP / kena SL.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Cara pasang order di Stockbit</h2>
+      <p><b>Sinyal Pullback → Auto Buy (trigger).</b> Beli hanya jika harga besok naik menembus harga trigger — tanda pantulan benar-benar terjadi.</p>
+      <p><b>Sinyal Breakout → Limit Buy.</b> Pasang di harga yang tertulis; tidak mengejar harga kalau sudah lari.</p>
+      <p><b>Lalu pasang TP &amp; SL</b> lewat fitur <b>Bracket Order</b> atau <b>Auto Order → Auto Sell</b> (Take Profit &amp; Stop Loss). Menurut Help Center Stockbit, TP/SL Bracket Order berlaku GTC hingga 180 hari.</p>
+      <p class="muted small">Belum terverifikasi: apakah order bisa dipasang sore hari untuk eksekusi esok pagi. Cek di aplikasi saat rekening aktif.</p>
+    </div>
+    <div class="card">
+      <h2>Keamanan data</h2>
+      <ul class="reason">
+        <li>Data uang asli tersimpan di repo GitHub <b>private</b>; halaman ini hanya bisa membacanya dengan <b>token</b> milikmu.</li>
+        <li>Token tersimpan di browser perangkat ini saja. Tekan <b>Keluar</b> untuk menghapusnya.</li>
+        <li>Tablet hilang atau token bocor? Buka github.com → Settings → Developer settings → Fine-grained tokens → <b>Revoke</b>. Akses langsung mati.</li>
+        <li>Jangan pernah mengirim token ke siapa pun, termasuk ke chat.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Aturan main</h2>
+      <ul class="reason" id="aturan"></ul>
+    </div>
+    <div class="card">
+      <h2>Istilah</h2>
+      <ul class="reason">
+        <li><b>MA20 / MA50</b> — rata-rata harga 20 / 50 hari terakhir. Harga di atas MA50 = tren naik.</li>
+        <li><b>RSI</b> — ukuran 0–100 seberapa "panas" kenaikan. 40–60 = netral, belum kepanasan.</li>
+        <li><b>ATR</b> — rata-rata jarak naik-turun harga per hari. Dipakai agar SL tidak terlalu dekat.</li>
+        <li><b>Rasio 1:2</b> — risiko Rp1 untuk potensi untung Rp2.</li>
+        <li><b>Win rate</b> — persentase transaksi yang untung.</li>
+        <li><b>Drawdown</b> — penurunan terdalam modal dari titik tertingginya.</li>
+        <li><b>Paper trading</b> — simulasi dengan uang virtual; belum pakai uang asli.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tab-rencana">
+    <div class="card" id="pasar"></div>
+    <div id="rencana-asli"></div>
+    <div id="rencana"></div>
+    <div class="card" id="lainnya"></div>
+  </section>
+
+  <section id="tab-portofolio" hidden>
+    <div id="pf-warn"></div>
+    <div class="card"><h2>Portofolio asli (uang sungguhan)</h2><div class="grid" id="pf-ringkas"></div>
+      <div class="small muted" style="margin-top:8px">Harga saham = harga penutupan terakhir dari Swingku (tanggal data). Fee dihitung otomatis kecuali kamu isi biaya asli.</div></div>
+    <div class="card" id="pf-form-card">
+      <h2>Catat transaksi</h2>
+      <form id="pf-form" autocomplete="off">
+        <div class="row2">
+          <div><label class="f" for="f-jenis">Jenis</label>
+            <select class="f" id="f-jenis"><option value="beli">🛒 Beli saham</option><option value="jual">💵 Jual saham</option>
+            <option value="setor">💰 Setor dana</option><option value="tarik">🏧 Tarik dana</option></select></div>
+          <div><label class="f" for="f-tanggal">Tanggal</label><input class="f" id="f-tanggal" type="date" required></div>
+        </div>
+        <div id="g-dana"><label class="f" for="f-jumlah">Jumlah (Rp)</label><input class="f" id="f-jumlah" inputmode="numeric" placeholder="500.000"></div>
+        <div id="g-saham">
+          <div class="row2">
+            <div><label class="f" for="f-kode">Kode saham</label><input class="f" id="f-kode" list="kodelist" placeholder="XYZA" style="text-transform:uppercase"></div>
+            <div><label class="f" for="f-harga">Harga per lembar (Rp)</label><input class="f" id="f-harga" inputmode="numeric"></div>
+            <div><label class="f" for="f-lot">Jumlah lot</label><input class="f" id="f-lot" inputmode="numeric" value="1"></div>
+          </div>
+          <div class="row2" id="g-tpsl">
+            <div><label class="f" for="f-tp">Take Profit (opsional)</label><input class="f" id="f-tp" inputmode="numeric"></div>
+            <div><label class="f" for="f-sl">Stop Loss (sangat disarankan)</label><input class="f" id="f-sl" inputmode="numeric"></div>
+          </div>
+          <label class="check" id="g-rencana"><input type="checkbox" id="f-rencana"> Sesuai rencana Swingku</label>
+          <label class="f" for="f-biaya">Total biaya/hasil asli dari Stockbit (opsional, termasuk fee)</label>
+          <input class="f" id="f-biaya" inputmode="numeric" placeholder="kosongkan = dihitung otomatis">
+        </div>
+        <label class="f" for="f-catatan">Catatan (opsional)</label><input class="f" id="f-catatan" maxlength="200">
+        <div class="err" id="f-err"></div><div class="okmsg" id="f-ok"></div>
+        <div style="margin-top:12px"><button class="btn" id="f-simpan" type="submit">Simpan transaksi</button></div>
+      </form>
+      <datalist id="kodelist"></datalist>
+    </div>
+    <div class="card"><h2>Posisi yang dipegang</h2><div class="scroll" id="pf-posisi"></div></div>
+    <div class="card"><h2>Disiplin: sesuai rencana vs di luar rencana</h2><div class="scroll" id="pf-disiplin"></div></div>
+    <div class="card"><h2>Transaksi selesai (sudah dijual)</h2><div class="scroll" id="pf-selesai"></div></div>
+    <div class="card"><h2>Semua catatan</h2><div class="scroll" id="pf-trx"></div></div>
+  </section>
+
+  <section id="tab-jurnal" hidden>
+    <div class="card"><h2>Posisi terbuka</h2><div class="scroll" id="posisi"></div></div>
+    <div class="card"><h2>Riwayat transaksi</h2><div class="scroll" id="riwayat"></div></div>
+    <div class="card"><h2>Log order</h2><div class="scroll" id="logorder"></div></div>
+  </section>
+
+  <section id="tab-statistik" hidden>
+    <div class="card" id="optimasi"></div>
+    <div class="card" id="backtest"></div>
+    <div class="card"><h2>Ringkasan paper trading</h2><div class="grid" id="ringkas"></div></div>
+    <div class="card">
+      <h2>Ekuitas (Rp)</h2>
+      <div class="chart" id="chart"><svg aria-label="Grafik ekuitas paper trading"></svg><div class="tip"></div></div>
+      <details><summary>Lihat sebagai tabel</summary><div class="scroll" id="kurva-tabel"></div></details>
+    </div>
+    <div class="card"><h2>Per jenis sinyal</h2><div class="scroll" id="perjenis"></div></div>
+    <div class="card"><h2>Saringan hari ini</h2><div class="grid" id="saringan"></div></div>
+  </section>
+
+  <p class="disclaimer">Swingku adalah alat bantu belajar, bukan nasihat keuangan. Tidak ada strategi yang menjamin untung.</p>
+</main>
+
+<script>
+const rp = v => v == null ? "–" : "Rp" + Math.round(v).toLocaleString("id-ID");
+const num = v => v == null ? "–" : Math.round(v).toLocaleString("id-ID");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pl = v => v == null ? "–" : `<span class="${v > 0 ? "pill-good" : v < 0 ? "pill-bad" : ""}">${v > 0 ? "+" : v < 0 ? "−" : ""}${rp(Math.abs(v))}</span>`;
+const $ = id => document.getElementById(id);
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== "tab-" + b.dataset.tab);
+  if (b.dataset.tab === "statistik") drawChart();
+});
+
+function table(rows, cols) {
+  if (!rows.length) return `<div class="empty">Belum ada data.</div>`;
+  return `<table><thead><tr>${cols.map(c => `<th class="${c.n ? "n" : ""}">${c.h}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr>${cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join("")}</tr>`).join("") +
+    `</tbody></table>`;
+}
+
+let D, TRX = [], TRX_SHA = null;
+const REPO = "marutatsuya19-dev/SWINGKU";
+const API = `https://api.github.com/repos/${REPO}/contents/`;
+const DEV = ["localhost", "127.0.0.1"].includes(location.hostname);
+const store = {get: () => { try { return localStorage.getItem("swingku_token"); } catch { return null; } },
+  set: v => { try { localStorage.setItem("swingku_token", v); } catch {} },
+  del: () => { try { localStorage.removeItem("swingku_token"); } catch {} }};
+const b64enc = str => { const b = new TextEncoder().encode(str); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return btoa(s); };
+const b64dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), c => c.charCodeAt(0)));
+
+async function gh(path, opt = {}) {
+  const r = await fetch(API + path + (opt.method ? "" : `?ref=main&t=${Date.now()}`), {
+    method: opt.method || "GET", cache: "no-store",
+    headers: {"Authorization": `Bearer ${store.get()}`, "Accept": opt.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28", ...(opt.body ? {"Content-Type": "application/json"} : {})},
+    body: opt.body ? JSON.stringify(opt.body) : undefined});
+  if (!r.ok) { const e = new Error(r.status); e.status = r.status; throw e; }
+  return opt.raw ? r.text() : r.json();
+}
+
+async function loadAll() {
+  if (DEV) {
+    D = await (await fetch("data.json", {cache: "no-store"})).json();
+    try { TRX = await (await fetch("transaksi.json", {cache: "no-store"})).json(); } catch { TRX = []; }
+    return;
+  }
+  D = JSON.parse(await gh("data/latest.json", {raw: true}));
+  try { const t = await gh("data/transaksi.json"); TRX = JSON.parse(b64dec(t.content) || "[]"); TRX_SHA = t.sha; }
+  catch (e) { if (e.status !== 404) throw e; TRX = []; TRX_SHA = null; }
+}
+
+function showLock(msg) {
+  $("lock").hidden = false; $("app").hidden = true; $("nav").hidden = true; $("keluar").hidden = true;
+  $("meta").textContent = "Terkunci"; $("lockerr").textContent = msg || "";
+}
+async function start() {
+  if (!DEV && !store.get()) return showLock();
+  $("meta").textContent = "Memuat data…";
+  try { await loadAll(); }
+  catch (e) {
+    const m = e.status === 401 ? "Token salah atau sudah kedaluwarsa. Buat token baru lalu masukkan lagi."
+      : e.status === 404 || e.status === 403 ? "Token tidak punya akses ke repo SWINGKU (cek: Only select repositories → SWINGKU, Contents: Read and write)."
+      : "Gagal memuat data. Periksa koneksi internet lalu coba lagi.";
+    if (e.status === 401 || e.status === 403 || e.status === 404) store.del();
+    return showLock(m);
+  }
+  $("lock").hidden = true; $("app").hidden = false; $("nav").hidden = false; $("keluar").hidden = DEV;
+  render();
+}
+$("buka").onclick = () => { const v = $("tok").value.trim(); if (!v) return; store.set(v); $("tok").value = ""; start(); };
+$("tok").addEventListener("keydown", e => { if (e.key === "Enter") $("buka").click(); });
+$("keluar").onclick = () => { store.del(); D = null; showLock("Kamu sudah keluar. Token dihapus dari perangkat ini."); };
+start();
+
+function render() {
+  $("meta").textContent = `Data bursa ${D.tanggal_data} · diperbarui ${D.dibuat}`;
+  const s = D.pengaturan;
+  $("aturan").innerHTML = [
+    `Modal simulasi ${rp(s.modal_awal)} · risiko ${s.risiko_per_posisi * 100}% per posisi · maks ${s.maks_posisi} posisi`,
+    ...Object.entries(s.sinyal).map(([j, v]) => v.aktif
+      ? `<b>${j}: aktif</b> · Stop Loss = harga beli − ${v.exit.sl_atr}× ATR · Take Profit = ${v.exit.rasio_tp}× jarak SL`
+      : `<b>${j}: dimatikan</b> (rugi di data uji backtest)`),
+    s.maks_sinyal_saat_lemah === 0 ? "Tidak ada sinyal baru saat IHSG di bawah MA50" : `Saat IHSG di bawah MA50, maks ${s.maks_sinyal_saat_lemah} sinyal baru`,
+    `Jual paksa jika belum kena TP/SL setelah ${s.exit.maks_hari_pegang} hari bursa`,
+    `Biaya: beli ${s.biaya.beli * 100}%, jual ${s.biaya.jual * 100}% (sudah dihitung)`,
+  ].map(x => `<li>${x}</li>`).join("");
+
+  // notifikasi
+  let n = (D.peringatan || []).map(w => `<div class="alert bad"><b>❗ Perlu diperbaiki</b><span class="small">${esc(w)}</span></div>`).join("");
+  if (D.data_bolong.length) {
+    n += `<div class="alert warn"><b>⚠️ Data bolong — butuh bantuanmu dari idx.co.id</b>
+      <div class="small muted">idx.co.id → Data Pasar → Ringkasan Perdagangan → Ringkasan Saham. Volume 0 bisa juga berarti saham disuspensi — jika begitu, isi volume 0 dan harga sama dengan close sebelumnya.</div>` +
+      D.data_bolong.map(g => `<div class="gap"><div><b>${esc(g.kode)}</b> · ${esc(g.tanggal)}<br><span class="small muted">Kolom: ${esc(g.kolom)}</span></div>
+        <a class="btn" href="${esc(g.link)}" target="_blank" rel="noopener">Input data</a></div>`).join("") + `</div>`;
+  } else {
+    n += `<div class="alert ok"><b>✅ Data lengkap</b><span class="small">Tidak ada data bolong untuk saham yang dipantau.</span></div>`;
+  }
+  $("notif").innerHTML = n;
+
+  // pasar
+  const m = D.pasar;
+  $("pasar").innerHTML = `<h2>Kondisi pasar</h2>
+    <div>${m.kuat ? "🟢" : "🟠"} IHSG <b>${num(m.ihsg)}</b> · MA50 ${num(m.ma50)} — <b>${esc(m.status)}</b></div>
+    <div class="small muted">${m.kuat ? "Sinyal beli diizinkan normal." : "Pasar lemah: jumlah sinyal baru dibatasi demi keamanan."}
+    Slot kosong: ${D.slot_kosong} dari ${s.maks_posisi}.</div>`;
+
+  // rencana
+  $("rencana").innerHTML = D.rencana.length ? D.rencana.map((o, i) => kartuRencana(o, i, "Rencana")).join("")
+    : `<div class="card empty">Tidak ada rencana order untuk besok.<br><span class="small">Tidak ada saham yang lolos semua aturan, atau slot posisi penuh. Tidak trading juga keputusan yang baik.</span></div>`;
+
+  $("lainnya").innerHTML = `<h2>Kandidat lain (tidak dipilih)</h2>` + table(
+    [...D.kandidat_lain.map(o => ({...o, ket: "skor lebih rendah / slot penuh"})), ...D.ditolak.map(o => ({...o, ket: o.ditolak}))],
+    [{h: "Kode", k: "kode"}, {h: "Jenis", k: "jenis"}, {h: "Skor", k: "skor", n: 1}, {h: "Entry", f: r => num(r.entry), n: 1}, {h: "Keterangan", k: "ket"}]);
+
+  // jurnal
+  const P = D.paper;
+  $("posisi").innerHTML = table(P.posisi, [
+    {h: "Kode", k: "kode"}, {h: "Jenis", k: "jenis"}, {h: "Masuk", k: "tgl_masuk"},
+    {h: "Harga", f: r => num(r.harga_masuk), n: 1}, {h: "Lot", k: "lot", n: 1},
+    {h: "TP / SL", f: r => `${num(r.tp)} / ${num(r.sl)}`, n: 1}, {h: "Terakhir", f: r => num(r.harga_terakhir), n: 1},
+    {h: "Untung/Rugi", f: r => pl(r.pl_rp), n: 1}]);
+  $("riwayat").innerHTML = table([...P.tertutup].reverse(), [
+    {h: "Kode", k: "kode"}, {h: "Jenis", k: "jenis"}, {h: "Masuk", f: r => `${r.tgl_masuk}<br>${num(r.harga_masuk)}`},
+    {h: "Keluar", f: r => `${r.tgl_keluar}<br>${num(r.harga_keluar)}`}, {h: "Alasan", k: "alasan_keluar"},
+    {h: "Untung/Rugi", f: r => `${pl(r.pl_rp)}<br><span class="small muted">${r.pl_persen}%</span>`, n: 1}]);
+  $("logorder").innerHTML = table([...P.log_order].reverse().slice(0, 30), [
+    {h: "Tanggal", k: "tanggal"}, {h: "Kode", k: "kode"}, {h: "Jenis", k: "jenis"},
+    {h: "Entry", f: r => num(r.entry), n: 1}, {h: "Status", k: "status"}]);
+
+  // statistik
+  const S = D.statistik;
+  const kv = (k, v) => `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  $("ringkas").innerHTML = kv("Ekuitas", rp(P.ekuitas)) + kv("Uang tunai", rp(P.cash)) +
+    kv("Total untung/rugi", pl(S.total_pl)) + kv("Return", (S.return_persen > 0 ? "+" : "") + S.return_persen + "%") +
+    kv("Transaksi selesai", S.transaksi) + kv("Win rate", S.win_rate == null ? "–" : S.win_rate + "%") +
+    kv("Rata-rata menang", pl(S.rata_menang)) + kv("Rata-rata kalah", pl(S.rata_kalah)) +
+    kv("Max drawdown", S.max_drawdown + "%");
+  $("perjenis").innerHTML = table(Object.entries(S.per_jenis).map(([j, v]) => ({j, ...v})), [
+    {h: "Jenis", k: "j"}, {h: "Transaksi", k: "transaksi", n: 1},
+    {h: "Win rate", f: r => r.win_rate == null ? "–" : r.win_rate + "%", n: 1}, {h: "Total", f: r => pl(r.total_pl), n: 1}]);
+  const sr = D.saringan;
+  $("saringan").innerHTML = kv("Saham dipindai", sr.total) + kv("Lolos likuiditas", sr.lolos_universe) +
+    kv("Sinyal Pullback", sr.pullback) + kv("Sinyal Breakout", sr.breakout) + kv("Tak terjangkau modal", sr.tidak_terjangkau);
+  renderAsli();
+  renderOptimasi();
+  renderBacktest();
+  $("kurva-tabel").innerHTML = table([...P.kurva].reverse(), [{h: "Tanggal", k: "tanggal"}, {h: "Ekuitas", f: r => rp(r.ekuitas), n: 1}]);
+}
+
+// ===== Portofolio Asli — logika SAMA dengan swingku/portfolio.py (ubah keduanya bersamaan) =====
+function hitungPortofolio(trx) {
+  const fb = D.pengaturan.biaya.beli, fs = D.pengaturan.biaya.jual, H = D.harga || {};
+  let kas = 0, disetor = 0; const pos = {}, selesai = [];
+  [...trx].sort((a, b) => (a.tanggal + a.id).localeCompare(b.tanggal + b.id)).forEach(t => {
+    if (t.jenis === "setor") { kas += t.jumlah; disetor += t.jumlah; }
+    else if (t.jenis === "tarik") { kas -= t.jumlah; disetor -= t.jumlah; }
+    else if (t.jenis === "beli") {
+      const biaya = t.biaya ?? t.harga * t.lot * 100 * (1 + fb); kas -= biaya;
+      const p = pos[t.kode] ||= {kode: t.kode, lot: 0, modal: 0, tp: null, sl: null, tgl_masuk: t.tanggal, sesuai_rencana: true};
+      p.lot += t.lot; p.modal += biaya; if (t.tp) p.tp = t.tp; if (t.sl) p.sl = t.sl;
+      p.sesuai_rencana = p.sesuai_rencana && !!t.sesuai_rencana;
+    } else if (t.jenis === "jual") {
+      const p = pos[t.kode]; if (!p || p.lot <= 0) return;
+      const lot = Math.min(t.lot, p.lot), hasil = t.biaya ?? t.harga * lot * 100 * (1 - fs), modal = p.modal * lot / p.lot;
+      kas += hasil;
+      selesai.push({kode: t.kode, tgl_masuk: p.tgl_masuk, tgl_keluar: t.tanggal, lot, harga_keluar: t.harga,
+        pl_rp: Math.round(hasil - modal), pl_persen: +((hasil / modal - 1) * 100).toFixed(2), sesuai_rencana: p.sesuai_rencana});
+      p.modal -= modal; p.lot -= lot; if (p.lot === 0) delete pos[t.kode];
+    }
+  });
+  let nilai = 0; const posisi = [], peringatan = [];
+  Object.values(pos).forEach(p => {
+    const h = H[p.kode] ?? null, v = (h || 0) * p.lot * 100; nilai += v;
+    posisi.push({...p, harga_rata: p.modal / (p.lot * 100), harga_terakhir: h, pl_rp: h ? Math.round(v * (1 - fs) - p.modal) : null});
+    if (!p.sl) peringatan.push(`Posisi ${p.kode} tidak punya Stop Loss: risiko kerugian tidak terbatas.`);
+  });
+  if (posisi.length > D.pengaturan.maks_posisi) peringatan.push(`Kamu memegang ${posisi.length} saham, melebihi batas ${D.pengaturan.maks_posisi} posisi.`);
+  if (kas < 0) peringatan.push("Kas negatif: ada transaksi beli melebihi dana yang disetor. Cek catatanmu.");
+  const ring = rows => rows.length ? {transaksi: rows.length, win_rate: +(100 * rows.filter(r => r.pl_rp > 0).length / rows.length).toFixed(1),
+    total_pl: rows.reduce((a, r) => a + r.pl_rp, 0)} : {transaksi: 0, win_rate: null, total_pl: 0};
+  return {aktif: disetor > 0 || trx.length > 0, disetor, kas, nilai_saham: nilai, ekuitas: kas + nilai, pl_total: kas + nilai - disetor,
+    posisi, selesai, peringatan,
+    disiplin: {sesuai_rencana: ring(selesai.filter(r => r.sesuai_rencana)), di_luar_rencana: ring(selesai.filter(r => !r.sesuai_rencana))}};
+}
+
+function kartuRencana(o, i, label) {
+  return `<div class="card">
+      <div class="muted small">${label} #${i + 1} · sinyal ${esc(o.tanggal_sinyal)}</div>
+      <h3>${esc(o.kode)} <span class="badge">${esc(o.jenis)}</span> <span class="badge">skor ${o.skor}</span></h3>
+      <div class="muted small">${esc(o.nama)}</div>
+      <div class="grid" style="margin-top:10px">
+        <div class="kv"><div class="k">Order beli</div><div class="v">${rp(o.entry)}</div><div class="small">${esc(o.tipe_order)}</div></div>
+        <div class="kv"><div class="k">Jumlah</div><div class="v">${o.lot} lot</div><div class="small">${rp(o.biaya_beli)} termasuk fee</div></div>
+        <div class="kv"><div class="k">Take Profit</div><div class="v">${rp(o.tp)}</div><div class="small">potensi ${pl(o.potensi_rp)}</div></div>
+        <div class="kv"><div class="k">Stop Loss</div><div class="v">${rp(o.sl)}</div><div class="small">risiko ${pl(-o.risiko_rp)}</div></div>
+      </div>
+      <ul class="reason">${o.alasan.map(a => `<li>✓ ${esc(a)}</li>`).join("")}</ul>
+      <div class="small muted" style="margin-top:6px">Cek silang data: ${esc(o.cek_silang)}</div>
+      <div style="margin-top:10px"><button class="btn sec" data-catat="${esc(o.kode)}" data-entry="${o.entry}" data-lot="${o.lot}" data-tp="${o.tp}" data-sl="${o.sl}">Sudah beli? Catat di Portofolio</button></div>
+    </div>`;
+}
+
+function renderAsli() {
+  const A = hitungPortofolio(TRX);
+  // rencana uang asli (dihitung robot dari modal & posisi aslimu)
+  if (A.aktif) {
+    const ra = D.rencana_asli || [];
+    $("rencana-asli").innerHTML = `<div class="card"><h2>💰 Rencana untuk uang asli</h2>
+      <div class="small muted">Lot dihitung dari ekuitas aslimu ${rp(D.asli?.ekuitas)} (risiko ${D.pengaturan.risiko_per_posisi * 100}%), slot kosong ${D.asli?.slot_kosong ?? "–"} dari ${D.pengaturan.maks_posisi}.
+      Dihitung saat robot terakhir jalan (${esc(D.dibuat)}).</div></div>` +
+      (ra.length ? ra.map((o, i) => kartuRencana(o, i, "Uang asli")).join("") : `<div class="card empty">Tidak ada rencana order untuk uang asli.</div>`) +
+      `<div class="card"><h2>🧪 Paper trading (uang virtual ${rp(D.pengaturan.modal_awal)})</h2><div class="small muted">Laboratorium untuk menguji aturan murni.</div></div>`;
+  } else {
+    $("rencana-asli").innerHTML = `<div class="alert ok"><b>💡 Belum ada catatan uang asli</b><span class="small">Rencana di bawah memakai modal virtual ${rp(D.pengaturan.modal_awal)}.
+      Catat setoran dana di tab 💰 Portofolio agar Swingku menghitung lot dari modal aslimu.</span></div>`;
+  }
+  // ringkasan
+  $("pf-warn").innerHTML = A.peringatan.map(w => `<div class="alert bad"><b>❗ Perhatian</b><span class="small">${esc(w)}</span></div>`).join("");
+  const kv = (k, v) => `<div class="kv"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  $("pf-ringkas").innerHTML = kv("Ekuitas", rp(A.ekuitas)) + kv("Kas", rp(A.kas)) + kv("Nilai saham", rp(A.nilai_saham)) +
+    kv("Dana disetor", rp(A.disetor)) + kv("Untung/rugi total", pl(A.pl_total)) +
+    kv("Return", A.disetor > 0 ? ((A.pl_total / A.disetor * 100 > 0 ? "+" : "") + (A.pl_total / A.disetor * 100).toFixed(2) + "%") : "–");
+  $("pf-posisi").innerHTML = table(A.posisi, [
+    {h: "Kode", f: r => `<b>${esc(r.kode)}</b>${r.sesuai_rencana ? "" : '<br><span class="small muted">di luar rencana</span>'}`},
+    {h: "Lot", k: "lot", n: 1}, {h: "Harga rata", f: r => num(r.harga_rata), n: 1},
+    {h: "Terakhir", f: r => num(r.harga_terakhir), n: 1}, {h: "TP / SL", f: r => `${num(r.tp)} / ${r.sl ? num(r.sl) : "⚠️ –"}`, n: 1},
+    {h: "Untung/Rugi", f: r => pl(r.pl_rp), n: 1}]);
+  $("pf-disiplin").innerHTML = table([{j: "Sesuai rencana", ...A.disiplin.sesuai_rencana}, {j: "Di luar rencana", ...A.disiplin.di_luar_rencana}], [
+    {h: "", k: "j"}, {h: "Transaksi", k: "transaksi", n: 1}, {h: "Win rate", f: r => r.win_rate == null ? "–" : r.win_rate + "%", n: 1},
+    {h: "Total", f: r => pl(r.total_pl), n: 1}]);
+  $("pf-selesai").innerHTML = table([...A.selesai].reverse(), [
+    {h: "Kode", k: "kode"}, {h: "Masuk", k: "tgl_masuk"}, {h: "Keluar", f: r => `${r.tgl_keluar}<br>${num(r.harga_keluar)}`},
+    {h: "Lot", k: "lot", n: 1}, {h: "Untung/Rugi", f: r => `${pl(r.pl_rp)}<br><span class="small muted">${r.pl_persen}%</span>`, n: 1}]);
+  const nama = {beli: "🛒 Beli", jual: "💵 Jual", setor: "💰 Setor", tarik: "🏧 Tarik"};
+  $("pf-trx").innerHTML = table([...TRX].sort((a, b) => (b.tanggal + b.id).localeCompare(a.tanggal + a.id)), [
+    {h: "Tanggal", k: "tanggal"}, {h: "Jenis", f: r => nama[r.jenis] || esc(r.jenis)},
+    {h: "Detail", f: r => r.jumlah != null ? rp(r.jumlah) : `${esc(r.kode)} · ${r.lot} lot @ ${num(r.harga)}${r.catatan ? `<br><span class="small muted">${esc(r.catatan)}</span>` : ""}`},
+    {h: "", f: r => `<button class="ghost" data-hapus="${esc(r.id)}">Hapus</button>`}]);
+  $("kodelist").innerHTML = Object.keys(D.harga || {}).map(k => `<option value="${esc(k)}">`).join("");
+}
+
+// ===== Form transaksi =====
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const angka = v => { v = String(v ?? "").trim().replace(/rp/i, "").replace(/\s/g, ""); if (!v) return null;
+  v = v.includes(",") ? v.replace(/\./g, "").replace(",", ".") : v.replace(/\./g, ""); const n = Number(v); return isFinite(n) ? n : NaN; };
+const tick = p => p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25;
+function aturForm() {
+  const j = $("f-jenis").value, dana = j === "setor" || j === "tarik";
+  $("g-dana").hidden = !dana; $("g-saham").hidden = dana; $("g-tpsl").hidden = j !== "beli"; $("g-rencana").hidden = j !== "beli";
+  $("f-biaya").previousElementSibling.textContent = j === "jual" ? "Total hasil penjualan asli dari Stockbit (opsional, setelah fee)" : "Total biaya asli dari Stockbit (opsional, termasuk fee)";
+}
+$("f-jenis").onchange = aturForm; $("f-tanggal").value = today(); aturForm();
+
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-catat]");
+  if (c) {
+    document.querySelector('nav button[data-tab="portofolio"]').click();
+    $("f-jenis").value = "beli"; aturForm(); $("f-tanggal").value = today();
+    $("f-kode").value = c.dataset.catat; $("f-harga").value = c.dataset.entry; $("f-lot").value = c.dataset.lot;
+    $("f-tp").value = c.dataset.tp; $("f-sl").value = c.dataset.sl; $("f-rencana").checked = true;
+    $("pf-form-card").scrollIntoView({behavior: "smooth"});
+  }
+  const h = e.target.closest("[data-hapus]");
+  if (h) {
+    if (!confirm("Hapus catatan transaksi ini? Perhitungan portofolio akan berubah.")) return;
+    simpan(TRX.filter(t => t.id !== h.dataset.hapus), "Hapus transaksi").catch(err => alert(err.message));
+  }
+});
+
+async function simpan(baru, pesan) {
+  if (DEV) { TRX = baru; render(); return; }
+  const body = {message: `Portofolio: ${pesan}`, content: b64enc(JSON.stringify(baru, null, 1) + "\n"), branch: "main"};
+  if (TRX_SHA) body.sha = TRX_SHA;
+  try {
+    const r = await gh("data/transaksi.json", {method: "PUT", body});
+    TRX = baru; TRX_SHA = r.content.sha; render();
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) { await loadAll(); throw new Error("Data berubah di tempat lain. Halaman sudah dimuat ulang, coba simpan lagi."); }
+    throw new Error(e.status === 403 || e.status === 404 ? "Token tidak punya izin menulis (perlu Contents: Read and write)." : "Gagal menyimpan. Periksa koneksi lalu coba lagi.");
+  }
+}
+
+$("pf-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const j = $("f-jenis").value, err = [], tgl = $("f-tanggal").value;
+  $("f-err").textContent = ""; $("f-ok").textContent = "";
+  if (!tgl) err.push("Tanggal wajib diisi.");
+  else if ([0, 6].includes(new Date(tgl + "T12:00").getDay()) && (j === "beli" || j === "jual")) err.push("Tanggal jatuh di Sabtu/Minggu (bursa libur).");
+  const t = {id: Date.now().toString(36), tanggal: tgl, jenis: j};
+  const cat = $("f-catatan").value.trim(); if (cat) t.catatan = cat;
+  const A = hitungPortofolio(TRX);
+  if (j === "setor" || j === "tarik") {
+    t.jumlah = angka($("f-jumlah").value);
+    if (!(t.jumlah > 0)) err.push("Jumlah harus angka lebih dari 0.");
+    if (j === "tarik" && t.jumlah > A.kas) err.push(`Penarikan melebihi kas (${rp(A.kas)}).`);
+  } else {
+    t.kode = $("f-kode").value.trim().toUpperCase(); t.harga = angka($("f-harga").value); t.lot = angka($("f-lot").value);
+    if (!/^[A-Z]{4}$/.test(t.kode)) err.push("Kode saham harus 4 huruf, contoh BBCA.");
+    else if (D.harga && !(t.kode in D.harga)) err.push(`Kode ${t.kode} tidak ada di daftar saham Swingku.`);
+    if (!(t.harga > 0)) err.push("Harga harus angka lebih dari 0.");
+    else if (t.harga % tick(t.harga)) err.push(`Harga ${num(t.harga)} tidak sesuai fraksi BEI (kelipatan ${tick(t.harga)}).`);
+    if (!(Number.isInteger(t.lot) && t.lot > 0)) err.push("Lot harus bilangan bulat ≥ 1.");
+    const b = angka($("f-biaya").value); if (b != null) { if (!(b > 0)) err.push("Biaya asli harus angka > 0."); else t.biaya = b; }
+    if (j === "beli") {
+      const tp = angka($("f-tp").value), sl = angka($("f-sl").value);
+      if (tp != null) { if (!(tp > t.harga)) err.push("Take Profit harus di atas harga beli."); else t.tp = tp; }
+      if (sl != null) { if (!(sl > 0 && sl < t.harga)) err.push("Stop Loss harus di bawah harga beli."); else t.sl = sl; }
+      t.sesuai_rencana = $("f-rencana").checked;
+      const biaya = t.biaya ?? t.harga * t.lot * 100 * (1 + D.pengaturan.biaya.beli);
+      if (biaya > A.kas + 1) err.push(`Kas tidak cukup: butuh ${rp(biaya)}, kas ${rp(A.kas)}. Catat setoran dana dulu.`);
+    } else {
+      const p = A.posisi.find(x => x.kode === t.kode);
+      if (!p) err.push(`Kamu tidak memegang ${t.kode || "saham ini"}.`);
+      else if (t.lot > p.lot) err.push(`Kamu hanya memegang ${p.lot} lot ${t.kode}.`);
+    }
+  }
+  if (err.length) { $("f-err").innerHTML = err.map(esc).join("<br>"); return; }
+  $("f-simpan").disabled = true;
+  try {
+    await simpan([...TRX, t], j === "setor" || j === "tarik" ? `${j} ${t.jumlah}` : `${j} ${t.kode} ${t.lot} lot @ ${t.harga}`);
+    $("pf-form").reset(); $("f-jenis").value = j; $("f-tanggal").value = today(); aturForm();
+    $("f-ok").textContent = "✅ Tersimpan. Robot Swingku menghitung ulang rencana dalam ±3–5 menit.";
+  } catch (x) { $("f-err").textContent = x.message; }
+  finally { $("f-simpan").disabled = false; }
+});
+
+function renderOptimasi() {
+  const O = D.optimasi;
+  if (!O) { $("optimasi").hidden = true; return; }
+  const rf = v => v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "R";
+  const rows = Object.entries(O.pilihan).flatMap(([j, p]) => [
+    {nama: `${j} versi 1`, a: "SL 1,5× · TP 2× · tanpa filter", l: p.v1_latih, u: p.v1_uji, st: ""},
+    {nama: `${j} versi 2`, a: `SL ${p.sl_atr}× · TP ${p.rasio_tp}× · filter IHSG`, l: p.latih, u: p.uji,
+     st: p.lolos_uji ? "✅ dipakai" : "⛔ dimatikan"}]);
+  const pv = O.portofolio_uji, ps = x => x ? `${x.statistik.return_persen > 0 ? "+" : ""}${x.statistik.return_persen}% (${x.statistik.transaksi} transaksi)` : "–";
+  $("optimasi").innerHTML = `<h2>Uji data latih vs data uji (Tahap 2b)</h2>
+    <div class="small muted">Aturan dipilih dari data <b>latih</b> (${O.latih.mulai} s.d. ${O.latih.akhir}, IHSG naik),
+    lalu dibuktikan di data <b>uji</b> yang belum pernah dilihat (${O.uji.mulai} s.d. ${O.uji.akhir}, IHSG ${O.ihsg_uji_persen}%).</div>
+    <div class="scroll">${table(rows, [{h: "Aturan", f: r => `<b>${esc(r.nama)}</b><br><span class="small muted">${esc(r.a)}</span>`},
+      {h: "Latih: rata-rata R", f: r => `${rf(r.l.rata_r)}<br><span class="small muted">${r.l.n} trx · win ${r.l.win_rate}%</span>`, n: 1},
+      {h: "Uji: rata-rata R", f: r => `${rf(r.u.rata_r)}<br><span class="small muted">${r.u.n} trx · win ${r.u.win_rate}%</span>`, n: 1},
+      {h: "Status", k: "st"}])}</div>
+    <div class="grid" style="margin-top:10px">
+      <div class="kv"><div class="k">Portofolio versi 1 (periode uji)</div><div class="v">${ps(pv.versi_1)}</div></div>
+      <div class="kv"><div class="k">Portofolio versi 2 (periode uji)</div><div class="v">${ps(pv.versi_2)}</div></div>
+      <div class="kv"><div class="k">IHSG (periode uji)</div><div class="v">${O.ihsg_uji_persen}%</div></div>
+    </div>`;
+}
+
+function renderBacktest() {
+  const B = D.backtest;
+  if (!B) { $("backtest").innerHTML = `<h2>Hasil backtest</h2><div class="empty">Belum ada hasil backtest.</div>`; return; }
+  const u = B.uji_sinyal, P = B.portofolio.statistik;
+  const rfmt = v => v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "R";
+  const rows = ["Pullback", "Breakout"].map(j => ({j, ...u[j]}));
+  const verdict = u.semua.rata_r > 0
+    ? `<div class="alert ok"><b>✅ Aturan menghasilkan untung rata-rata di periode uji</b></div>`
+    : `<div class="alert bad"><b>❗ Aturan saat ini RUGI rata-rata di periode uji</b><span class="small">Jangan pakai uang asli dulu. Aturan sedang dievaluasi.</span></div>`;
+  $("backtest").innerHTML = `<h2>Hasil backtest</h2>
+    <div class="small muted">Periode ${esc(B.periode.mulai)} s.d. ${esc(B.periode.akhir)} · ${B.periode.hari_bursa} hari bursa · ${B.jumlah_saham} saham · dihitung ${esc(B.dibuat)}</div>
+    <div style="margin-top:10px">${verdict}</div>
+    <h3 style="font-size:16px;margin-top:12px">A. Uji per sinyal</h3>
+    <div class="small muted">R = satuan risiko. +2R = kena TP (untung 2× risiko), −1R = kena SL. "Rata-rata R" &gt; 0 berarti aturan menguntungkan.</div>
+    <div class="scroll">${table(rows, [
+      {h: "Jenis", k: "j"}, {h: "Sinyal", k: "sinyal", n: 1}, {h: "Terisi", k: "terisi", n: 1},
+      {h: "Win rate", f: r => r.win_rate == null ? "–" : r.win_rate + "%", n: 1},
+      {h: "Rata-rata R", f: r => rfmt(r.rata_r), n: 1},
+      {h: "Profit factor", f: r => r.profit_factor ?? "–", n: 1},
+      {h: "Rata-rata hari", f: r => r.rata_hari ?? "–", n: 1}])}</div>
+    <h3 style="font-size:16px;margin-top:12px">B. Simulasi portofolio (modal ${rp(D.pengaturan.modal_awal)})</h3>
+    <div class="grid">
+      <div class="kv"><div class="k">Return Swingku</div><div class="v">${P.return_persen > 0 ? "+" : ""}${P.return_persen}%</div></div>
+      <div class="kv"><div class="k">Return IHSG (pembanding)</div><div class="v">${B.ihsg_return_persen > 0 ? "+" : ""}${B.ihsg_return_persen}%</div></div>
+      <div class="kv"><div class="k">Transaksi</div><div class="v">${P.transaksi}</div></div>
+      <div class="kv"><div class="k">Win rate</div><div class="v">${P.win_rate ?? "–"}%</div></div>
+      <div class="kv"><div class="k">Max drawdown</div><div class="v">${P.max_drawdown}%</div></div>
+    </div>
+    <details><summary>Keterbatasan backtest</summary><ul class="reason">${B.catatan.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>`;
+}
+
+function drawChart() {
+  if (!D) return;
+  const pts = D.paper.kurva, box = $("chart"), svg = box.querySelector("svg"), tip = box.querySelector(".tip");
+  const W = box.clientWidth, H = 240, L = 64, R = 12, T = 12, B = 28;
+  if (pts.length < 2) {
+    svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--text-secondary)" font-size="14">Grafik muncul setelah paper trading berjalan minimal 2 hari.</text>`;
+    return;
+  }
+  const ys = pts.map(p => p.ekuitas), lo = Math.min(...ys, D.pengaturan.modal_awal), hi = Math.max(...ys, D.pengaturan.modal_awal);
+  const pad = (hi - lo) * 0.1 || hi * 0.02, y0 = lo - pad, y1 = hi + pad;
+  const x = i => L + (W - L - R) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
+  let g = "";
+  for (let k = 0; k <= 3; k++) {
+    const v = y0 + (y1 - y0) * k / 3;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>` +
+      `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${num(v)}</text>`;
+  }
+  g += `<text x="${L}" y="${H - 8}" font-size="11" fill="var(--text-secondary)">${pts[0].tanggal}</text>` +
+    `<text x="${W - R}" y="${H - 8}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${pts.at(-1).tanggal}</text>`;
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.ekuitas).toFixed(1)}`).join("");
+  g += `<path d="${d}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g += `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--text-secondary)" stroke-width="1" visibility="hidden"/>` +
+    `<circle id="dot" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>`;
+  g += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  const xh = svg.querySelector("#xh"), dot = svg.querySelector("#dot");
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((px - L) / (W - L - R) * (pts.length - 1))));
+    const cx = x(i), cy = y(pts[i].ekuitas);
+    xh.setAttribute("x1", cx); xh.setAttribute("x2", cx); xh.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", cx); dot.setAttribute("cy", cy); dot.setAttribute("visibility", "visible");
+    tip.style.display = "block";
+    tip.innerHTML = `${pts[i].tanggal}<br><b>${rp(pts[i].ekuitas)}</b>`;
+    tip.style.left = Math.min(cx + 10, W - tip.offsetWidth - 4) + "px";
+    tip.style.top = Math.max(cy - 50, 0) + "px";
+  };
+  const hide = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); };
+  const hit = svg.querySelector("#hit");
+  hit.addEventListener("pointermove", move); hit.addEventListener("touchmove", move, {passive: true});
+  hit.addEventListener("pointerleave", hide);
+}
+window.addEventListener("resize", () => { if (!$("tab-statistik").hidden) drawChart(); });
+</script>
+</body>
+</html>
